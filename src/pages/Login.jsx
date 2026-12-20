@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
+  Building2,
+  Wifi,
+  Coffee,
   Mail,
   Lock,
   User,
@@ -34,7 +37,6 @@ function Login({ usuario, alCambiarUsuario }) {
   const [mostrarClave, setMostrarClave] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
-  // control de limite de intentos (rate limiting en cliente contra fuerza bruta)
   const [intentosFallidos, setIntentosFallidos] = useState(0)
   const [segundosRestantes, setSegundosRestantes] = useState(0)
 
@@ -47,7 +49,6 @@ function Login({ usuario, alCambiarUsuario }) {
   const [error, setError] = useState('')
   const [exito, setExito] = useState('')
 
-  // cuenta regresiva cuando se supera el limite de intentos fallidos
   useEffect(() => {
     if (segundosRestantes <= 0) return
     const timer = setInterval(() => {
@@ -88,7 +89,7 @@ function Login({ usuario, alCambiarUsuario }) {
   }
 
   const fuerza = calcularFuerzaClave(formulario.contrasena)
-  const textosFuerza = ['Muy corta', 'Básica', 'Aceptable', 'Buena', 'Muy segura']
+  const textosFuerza = ['Muy corta', 'Básica', 'Aceptable', 'Buena', 'Excelente']
   const coloresFuerza = [
     'bg-slate-200',
     'bg-red-500',
@@ -130,7 +131,7 @@ function Login({ usuario, alCambiarUsuario }) {
       if (respuesta?.usuario) {
         setIntentosFallidos(0)
         alCambiarUsuario(respuesta.usuario)
-        setExito(`Acceso concedido. Hola, ${respuesta.usuario.nombre}!`)
+        setExito(`¡Bienvenido, ${respuesta.usuario.nombre}!`)
         setTimeout(() => navegar('/salas'), 850)
       }
     } catch (err) {
@@ -140,7 +141,7 @@ function Login({ usuario, alCambiarUsuario }) {
       if (nuevosIntentos >= MAX_INTENTOS) {
         setSegundosRestantes(SEGUNDOS_BLOQUEO)
         setError(
-          `Demasiados intentos fallidos. Acceso pausado por ${SEGUNDOS_BLOQUEO} segundos.`
+          `Demasiados intentos fallidos. Espera ${SEGUNDOS_BLOQUEO} segundos.`
         )
       } else {
         setError(
@@ -169,14 +170,14 @@ function Login({ usuario, alCambiarUsuario }) {
 
     const permisos = esAdmin
       ? [
-          'Registrar nuevas salas y subir fotografías verificadas',
+          'Registrar nuevas salas y subir fotografías al catálogo',
           'Editar aforo, ubicación y estado de mantenimiento',
-          'Eliminar espacios y auditar reservas de toda la sede',
+          'Eliminar espacios y supervisar reservas de toda la sede',
         ]
       : [
           'Explorar catálogo completo de salas en tiempo real',
-          'Agendar bloques de trabajo con validación de horario',
-          'Modificar o cancelar únicamente tus propias reservas',
+          'Agendar bloques de trabajo sin cruces de horario',
+          'Modificar o cancelar cómodamente tus reservas activas',
         ]
 
     return (
@@ -294,7 +295,7 @@ function Login({ usuario, alCambiarUsuario }) {
 
             <div className="mt-6 bg-slate-50 border border-slate-200/90 rounded-2xl p-5 space-y-3">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                Permisos activos de tu rol
+                Funciones disponibles en tu cuenta
               </p>
               <div className="space-y-2.5">
                 {permisos.map((item, idx) => (
@@ -345,65 +346,128 @@ function Login({ usuario, alCambiarUsuario }) {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
-        className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-12"
+        className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12"
       >
-        <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-[540px] p-8 flex flex-col justify-between text-white overflow-hidden">
+        {/* panel izquierdo artistico con logo orbitando infinitamente y tarjeta flotante */}
+        <div className="lg:col-span-5 relative min-h-[340px] lg:min-h-[560px] p-8 flex flex-col justify-between text-white overflow-hidden">
           <img
             src={FOTO_RESPALDO}
             alt="CoworkSpace sede"
             className="absolute inset-0 w-full h-full object-cover scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-emerald-950/85 to-emerald-900/80" />
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-950/92 via-emerald-950/88 to-teal-900/85" />
 
-          <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-bold text-emerald-200 border border-white/15">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              Acceso Cifrado CoworkSpace
+          {/* brillo ambiental respirando suavemente de fondo */}
+          <motion.div
+            animate={{ scale: [1, 1.2, 1], opacity: [0.25, 0.45, 0.25] }}
+            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+            className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 rounded-full bg-emerald-400/30 blur-3xl"
+          />
+
+          {/* etiqueta superior viva */}
+          <div className="relative z-10 flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-xs font-bold text-emerald-200 border border-white/15">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              CoworkSpace · Sede Abierta
             </span>
           </div>
 
-          <div className="relative z-10 space-y-4 my-6">
+          {/* centro protagonista: logo animado con dos anillos que giran infinitamente */}
+          <div className="relative z-10 my-6 flex flex-col items-center text-center space-y-6">
+            <div className="relative w-28 h-28 flex items-center justify-center">
+              {/* anillo exterior punteado girando infinito hacia la derecha */}
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-0 rounded-full border border-dashed border-emerald-300/40"
+              >
+                <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-emerald-400 shadow-lg shadow-emerald-400/80" />
+              </motion.div>
+
+              {/* segundo anillo girando infinito en sentido contrario */}
+              <motion.div
+                animate={{ rotate: -360 }}
+                transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-3 rounded-full border border-emerald-400/30 border-t-amber-300"
+              />
+
+              {/* cubo central del logo respirando suave */}
+              <motion.div
+                animate={{ scale: [1, 1.06, 1] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center shadow-2xl shadow-emerald-500/40"
+              >
+                <Building2 className="w-8 h-8" />
+              </motion.div>
+            </div>
+
             <AnimatePresence mode="wait">
               <motion.div
                 key={modo}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
+                exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.25 }}
-                className="space-y-2"
+                className="space-y-2 max-w-xs"
               >
                 <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-                  {modo === 'login'
-                    ? 'Tu espacio de trabajo te está esperando.'
-                    : 'Únete a nuestra comunidad de trabajo.'}
+                  {modo === 'login' ? (
+                    <>
+                      Donde las buenas ideas encuentran su{' '}
+                      <span className="text-emerald-300">espacio.</span>
+                    </>
+                  ) : (
+                    <>
+                      Empieza a crear en lugares que{' '}
+                      <span className="text-emerald-300">inspiran.</span>
+                    </>
+                  )}
                 </h2>
-                <p className="text-sm text-emerald-100/85 leading-relaxed">
+                <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
                   {modo === 'login'
-                    ? 'Inicia sesión para gestionar tus reservas activas o administrar la disponibilidad de la sede.'
-                    : 'Crea tu cuenta personal en segundos para apartar salas de juntas y cabinas de enfoque.'}
+                    ? 'Reserva salas luminosas, cabinas silenciosas y espacios listos para tu equipo.'
+                    : 'Únete en segundos y disfruta de todos nuestros pisos y salas equipadas.'}
                 </p>
               </motion.div>
             </AnimatePresence>
-
-            <div className="space-y-2 pt-2 text-xs text-emerald-100/90">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Contraseñas protegidas con hash criptográfico</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Bloqueo automático contra intentos repetidos</span>
-              </div>
-            </div>
           </div>
 
-          <p className="relative z-10 text-[11px] text-emerald-200/70">
-            Las cuentas nuevas se asignan automáticamente al perfil estándar USUARIO.
-          </p>
+          {/* tarjeta inferior de cristal flotando suavemente sin parar */}
+          <motion.div
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative z-10 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3.5 flex items-center justify-around text-xs font-semibold text-emerald-100"
+          >
+            <span className="flex items-center gap-1.5">
+              <Wifi className="w-4 h-4 text-emerald-300" />
+              Wi-Fi 600 Mb
+            </span>
+            <span className="w-px h-4 bg-white/20" />
+            <span className="flex items-center gap-1.5">
+              <Coffee className="w-4 h-4 text-amber-300" />
+              Zona Café
+            </span>
+            <span className="w-px h-4 bg-white/20" />
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-emerald-300" />8 Salas
+            </span>
+          </motion.div>
         </div>
 
-        <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+        {/* panel derecho con encabezado limpio y formulario */}
+        <div className="lg:col-span-7 p-7 sm:p-11 flex flex-col justify-center">
           <div className="max-w-md mx-auto w-full space-y-6">
+            <div className="space-y-1">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                {modo === 'login' ? 'Hola de nuevo' : 'Crea tu cuenta'}
+              </h1>
+              <p className="text-sm text-slate-500">
+                {modo === 'login'
+                  ? 'Ingresa tus credenciales para continuar a CoworkSpace.'
+                  : 'Completa tus datos básicos para empezar a reservar.'}
+              </p>
+            </div>
+
             <div className="grid grid-cols-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
               {[
                 { id: 'login', texto: 'Iniciar sesión' },
@@ -449,7 +513,7 @@ function Login({ usuario, alCambiarUsuario }) {
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>
                     {segundosRestantes > 0
-                      ? `Acceso bloqueado temporalmente. Intenta de nuevo en ${segundosRestantes}s.`
+                      ? `Por seguridad espera ${segundosRestantes}s antes de intentar de nuevo.`
                       : error}
                   </span>
                 </motion.div>
@@ -493,7 +557,7 @@ function Login({ usuario, alCambiarUsuario }) {
                         onChange={(e) =>
                           setFormulario({ ...formulario, nombre: e.target.value })
                         }
-                        placeholder="Ej. Yeison Ospina"
+                        placeholder="Ej. Andres ....."
                         className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                       />
                     </div>
@@ -561,30 +625,21 @@ function Login({ usuario, alCambiarUsuario }) {
                         ))}
                       </div>
                       <p className="text-[11px] font-semibold text-slate-500">
-                        Seguridad: {textosFuerza[fuerza]}
+                        Nivel de contraseña: {textosFuerza[fuerza]}
                       </p>
                     </div>
                   )}
                 </div>
 
-                {modo === 'registro' && (
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-slate-600">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>
-                      Tu cuenta se creará con rol <strong>USUARIO</strong>. Los permisos <strong>ADMIN</strong> solo los asigna la administración.
-                    </span>
-                  </div>
-                )}
-
                 <button
                   type="submit"
                   disabled={enviando || segundosRestantes > 0}
-                  className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-98 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-98 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/25 transition-all cursor-pointer mt-2"
                 >
                   {segundosRestantes > 0
-                    ? `Bloqueado (${segundosRestantes}s)`
+                    ? `Espera ${segundosRestantes}s...`
                     : enviando
-                    ? 'Verificando...'
+                    ? 'Ingresando...'
                     : modo === 'login'
                     ? 'Ingresar a CoworkSpace'
                     : 'Crear mi cuenta'}
