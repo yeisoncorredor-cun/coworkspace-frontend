@@ -13,7 +13,6 @@ import {
   AlertCircle,
   LogOut,
   ArrowRight,
-  KeyRound,
   DoorOpen,
   CalendarCheck,
 } from 'lucide-react'
@@ -25,16 +24,21 @@ import {
   FOTO_RESPALDO,
 } from '../services/api'
 
+const MAX_INTENTOS = 5
+const SEGUNDOS_BLOQUEO = 30
+
 function Login({ usuario, alCambiarUsuario }) {
   const navegar = useNavigate()
 
   const [modo, setModo] = useState('login')
   const [mostrarClave, setMostrarClave] = useState(false)
-  const [mostrarPistaDemo, setMostrarPistaDemo] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
-  // resumen rapido para animar en la tarjeta cuando el usuario ya inicio sesion
+  // control de limite de intentos (rate limiting en cliente contra fuerza bruta)
+  const [intentosFallidos, setIntentosFallidos] = useState(0)
+  const [segundosRestantes, setSegundosRestantes] = useState(0)
+
   const [resumen, setResumen] = useState({ salas: 0, reservas: 0 })
-
   const [formulario, setFormulario] = useState({
     nombre: '',
     correo: '',
@@ -42,6 +46,22 @@ function Login({ usuario, alCambiarUsuario }) {
   })
   const [error, setError] = useState('')
   const [exito, setExito] = useState('')
+
+  // cuenta regresiva cuando se supera el limite de intentos fallidos
+  useEffect(() => {
+    if (segundosRestantes <= 0) return
+    const timer = setInterval(() => {
+      setSegundosRestantes((prev) => {
+        if (prev <= 1) {
+          setIntentosFallidos(0)
+          setError('')
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [segundosRestantes])
 
   useEffect(() => {
     if (!usuario) return
@@ -79,6 +99,7 @@ function Login({ usuario, alCambiarUsuario }) {
 
   async function manejarEnvio(e) {
     e.preventDefault()
+    if (enviando || segundosRestantes > 0) return
     setError('')
     setExito('')
 
@@ -99,6 +120,7 @@ function Login({ usuario, alCambiarUsuario }) {
       return
     }
 
+    setEnviando(true)
     try {
       const respuesta = await autenticarUsuario(modo, {
         ...formulario,
@@ -106,12 +128,27 @@ function Login({ usuario, alCambiarUsuario }) {
         contrasena: claveLimpia,
       })
       if (respuesta?.usuario) {
+        setIntentosFallidos(0)
         alCambiarUsuario(respuesta.usuario)
         setExito(`Acceso concedido. Hola, ${respuesta.usuario.nombre}!`)
         setTimeout(() => navegar('/salas'), 850)
       }
     } catch (err) {
-      setError(err.message || 'No fue posible autenticar tus datos.')
+      const nuevosIntentos = intentosFallidos + 1
+      setIntentosFallidos(nuevosIntentos)
+
+      if (nuevosIntentos >= MAX_INTENTOS) {
+        setSegundosRestantes(SEGUNDOS_BLOQUEO)
+        setError(
+          `Demasiados intentos fallidos. Acceso pausado por ${SEGUNDOS_BLOQUEO} segundos.`
+        )
+      } else {
+        setError(
+          `${err.message || 'Credenciales inválidas.'} (Intento ${nuevosIntentos}/${MAX_INTENTOS})`
+        )
+      }
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -121,7 +158,6 @@ function Login({ usuario, alCambiarUsuario }) {
     setFormulario({ nombre: '', correo: '', contrasena: '' })
   }
 
-  // tarjeta de perfil amplia, aireada y con animaciones en cascada
   if (usuario) {
     const esAdmin = usuario.rol === 'ADMIN'
     const iniciales = usuario.nombre
@@ -133,14 +169,14 @@ function Login({ usuario, alCambiarUsuario }) {
 
     const permisos = esAdmin
       ? [
-          'Registrar nuevas salas y subir fotografías al catálogo',
+          'Registrar nuevas salas y subir fotografías verificadas',
           'Editar aforo, ubicación y estado de mantenimiento',
-          'Eliminar espacios y supervisar reservas activas',
+          'Eliminar espacios y auditar reservas de toda la sede',
         ]
       : [
           'Explorar catálogo completo de salas en tiempo real',
           'Agendar bloques de trabajo con validación de horario',
-          'Modificar o cancelar tus propias reservas activas',
+          'Modificar o cancelar únicamente tus propias reservas',
         ]
 
     return (
@@ -151,7 +187,6 @@ function Login({ usuario, alCambiarUsuario }) {
         className="max-w-xl mx-auto pt-10"
       >
         <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xl">
-          {/* portada superior amplia con zoom lento sutil */}
           <div className="relative z-0 h-40 overflow-hidden">
             <motion.img
               initial={{ scale: 1.08 }}
@@ -175,7 +210,6 @@ function Login({ usuario, alCambiarUsuario }) {
           </div>
 
           <div className="relative z-10 px-7 sm:px-9 pb-8">
-            {/* fila 1: SOLO el avatar sobresale hacia arriba; el boton salir queda abajo con aire */}
             <div className="flex items-start justify-between">
               <motion.div
                 initial={{ scale: 0.75, opacity: 0 }}
@@ -205,7 +239,6 @@ function Login({ usuario, alCambiarUsuario }) {
               </div>
             </div>
 
-            {/* fila 2: nombre, correo y etiqueta bien separados de la barra superior (mt-5) */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -230,7 +263,6 @@ function Login({ usuario, alCambiarUsuario }) {
               <p className="text-sm text-slate-500 font-medium">{usuario.correo}</p>
             </motion.div>
 
-            {/* fila 3: dos tarjetas rapidas de estado con entrada animada */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -260,7 +292,6 @@ function Login({ usuario, alCambiarUsuario }) {
               </div>
             </motion.div>
 
-            {/* fila 4: permisos que aparecen en cascada uno tras otro */}
             <div className="mt-6 bg-slate-50 border border-slate-200/90 rounded-2xl p-5 space-y-3">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
                 Permisos activos de tu rol
@@ -281,7 +312,6 @@ function Login({ usuario, alCambiarUsuario }) {
               </div>
             </div>
 
-            {/* fila 5: botones inferiores con micro-animacion */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -328,7 +358,7 @@ function Login({ usuario, alCambiarUsuario }) {
           <div className="relative z-10">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-bold text-emerald-200 border border-white/15">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              Acceso Seguro CoworkSpace
+              Acceso Cifrado CoworkSpace
             </span>
           </div>
 
@@ -358,11 +388,11 @@ function Login({ usuario, alCambiarUsuario }) {
             <div className="space-y-2 pt-2 text-xs text-emerald-100/90">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Reservas sin cruces de horario</span>
+                <span>Contraseñas protegidas con hash criptográfico</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Control de permisos separado por rol</span>
+                <span>Bloqueo automático contra intentos repetidos</span>
               </div>
             </div>
           </div>
@@ -417,7 +447,11 @@ function Login({ usuario, alCambiarUsuario }) {
                   className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-xs font-semibold flex items-center gap-2.5"
                 >
                   <AlertCircle className="w-4 h-4 shrink-0" />
-                  {error}
+                  <span>
+                    {segundosRestantes > 0
+                      ? `Acceso bloqueado temporalmente. Intenta de nuevo en ${segundosRestantes}s.`
+                      : error}
+                  </span>
                 </motion.div>
               )}
               {exito && (
@@ -544,48 +578,20 @@ function Login({ usuario, alCambiarUsuario }) {
 
                 <button
                   type="submit"
-                  className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 hover:-translate-y-0.5 active:scale-98 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
+                  disabled={enviando || segundosRestantes > 0}
+                  className="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:cursor-not-allowed hover:-translate-y-0.5 active:scale-98 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
                 >
-                  {modo === 'login' ? 'Ingresar a CoworkSpace' : 'Crear mi cuenta'}
+                  {segundosRestantes > 0
+                    ? `Bloqueado (${segundosRestantes}s)`
+                    : enviando
+                    ? 'Verificando...'
+                    : modo === 'login'
+                    ? 'Ingresar a CoworkSpace'
+                    : 'Crear mi cuenta'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </motion.form>
             </AnimatePresence>
-
-            <div className="pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setMostrarPistaDemo(!mostrarPistaDemo)}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-emerald-700 transition-colors cursor-pointer"
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                {mostrarPistaDemo
-                  ? 'Ocultar cuentas de prueba QA'
-                  : 'Ver cuentas preconfiguradas para pruebas QA'}
-              </button>
-
-              <AnimatePresence>
-                {mostrarPistaDemo && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="mt-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
-                      <p>
-                        <strong className="text-amber-700">Cuenta ADMIN:</strong>{' '}
-                        admin@coworkspace.com · Clave: <code>Admin2026*</code>
-                      </p>
-                      <p>
-                        <strong className="text-emerald-700">Cuenta USUARIO:</strong>{' '}
-                        usuario@coworkspace.com · Clave: <code>Usuario2026*</code>
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
           </div>
         </div>
       </motion.div>

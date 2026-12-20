@@ -26,11 +26,11 @@ import {
 } from '../services/api'
 
 function Salas({ usuario }) {
-  // verificamos si la sesion actual pertenece a un administrador
   const esAdmin = usuario?.rol === 'ADMIN'
 
   const [salas, setSalas] = useState([])
   const [cargando, setCargando] = useState(true)
+  const [guardando, setGuardando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
   const [filtroEstado, setFiltroEstado] = useState('TODAS')
 
@@ -88,7 +88,6 @@ function Salas({ usuario }) {
     setMostrarFormulario(true)
   }
 
-  // funcion protegida para que solo el ADMIN pueda eliminar una sala
   async function manejarEliminar(sala) {
     if (!esAdmin) return
     const confirmar = window.confirm(`¿Seguro que deseas eliminar "${sala.nombre}"?`)
@@ -100,16 +99,18 @@ function Salas({ usuario }) {
     setTimeout(() => setMensajeExito(''), 4000)
   }
 
+  // lista blanca estricta de imagenes seguras (bloquea .svg con scripts y archivos > 2MB)
   function manejarArchivoImagen(e) {
     const archivo = e.target.files?.[0]
     if (!archivo) return
 
-    if (!archivo.type.startsWith('image/')) {
-      setErrorValidacion('Selecciona un archivo de imagen válido (JPG, PNG o WEBP).')
+    const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp']
+    if (!tiposPermitidos.includes(archivo.type)) {
+      setErrorValidacion('Solo se permiten imágenes seguras JPG, PNG o WEBP.')
       return
     }
     if (archivo.size > 2 * 1024 * 1024) {
-      setErrorValidacion('La imagen es muy pesada. Elige una menor a 2 MB.')
+      setErrorValidacion('La imagen supera el límite permitido de 2 MB.')
       return
     }
 
@@ -133,8 +134,7 @@ function Salas({ usuario }) {
 
   async function manejarGuardarSala(e) {
     e.preventDefault()
-    // doble verificacion de seguridad en la funcion
-    if (!esAdmin) return
+    if (!esAdmin || guardando) return
     setErrorValidacion('')
 
     const nombreLimpio = formulario.nombre.trim()
@@ -164,18 +164,22 @@ function Salas({ usuario }) {
       return
     }
 
-    if (idEditando !== null) {
-      const actualizada = await actualizarSala(idEditando, formulario)
-      setSalas(salas.map((s) => (s.id === idEditando ? actualizada : s)))
-      setMensajeExito(`Sala "${actualizada.nombre}" actualizada con éxito.`)
-    } else {
-      const creada = await crearSala(formulario)
-      setSalas([creada, ...salas])
-      setMensajeExito(`Sala "${creada.nombre}" agregada al catálogo.`)
+    setGuardando(true)
+    try {
+      if (idEditando !== null) {
+        const actualizada = await actualizarSala(idEditando, formulario)
+        setSalas(salas.map((s) => (s.id === idEditando ? actualizada : s)))
+        setMensajeExito(`Sala "${actualizada.nombre}" actualizada con éxito.`)
+      } else {
+        const creada = await crearSala(formulario)
+        setSalas([creada, ...salas])
+        setMensajeExito(`Sala "${creada.nombre}" agregada al catálogo.`)
+      }
+      setMostrarFormulario(false)
+      setTimeout(() => setMensajeExito(''), 4000)
+    } finally {
+      setGuardando(false)
     }
-
-    setMostrarFormulario(false)
-    setTimeout(() => setMensajeExito(''), 4000)
   }
 
   return (
@@ -218,7 +222,6 @@ function Salas({ usuario }) {
           </p>
         </div>
 
-        {/* si es ADMIN ve el boton Nueva sala; si no, ve un aviso discreto de solo lectura */}
         {esAdmin ? (
           <button
             onClick={abrirModalCrear}
@@ -332,7 +335,6 @@ function Salas({ usuario }) {
                     {sala.activa ? 'Disponible' : 'Mantenimiento'}
                   </span>
 
-                  {/* iconos superiores de editar y eliminar SOLO visibles para el ADMIN */}
                   {esAdmin && (
                     <div className="absolute top-3 right-3 flex items-center gap-1.5">
                       <button
@@ -542,14 +544,14 @@ function Salas({ usuario }) {
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700">
-                    Fotografía del espacio
+                    Fotografía (JPG, PNG o WEBP · máx 2 MB)
                   </label>
                   <label className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-lg cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
                     Subir desde mi PC
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       onChange={manejarArchivoImagen}
                       className="hidden"
                     />
@@ -590,7 +592,7 @@ function Salas({ usuario }) {
                   onChange={(e) =>
                     setFormulario({ ...formulario, imagen: e.target.value })
                   }
-                  placeholder="O pega aquí una URL de imagen (https://...)"
+                  placeholder="O pega aquí una URL segura (https://...)"
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-emerald-500"
                 />
               </div>
@@ -688,9 +690,14 @@ function Salas({ usuario }) {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-600/20 cursor-pointer"
+                  disabled={guardando}
+                  className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 text-white text-sm font-bold shadow-md shadow-emerald-600/20 cursor-pointer"
                 >
-                  {idEditando !== null ? 'Guardar cambios' : 'Crear sala'}
+                  {guardando
+                    ? 'Guardando...'
+                    : idEditando !== null
+                    ? 'Guardar cambios'
+                    : 'Crear sala'}
                 </button>
               </div>
             </motion.form>
