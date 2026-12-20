@@ -1,71 +1,36 @@
+import { useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import Navbar from './components/Navbar'
-
-// Me armé esta tarjeta temporal para ir probando que mis 4 rutas ya cambian bien y con animación
-function VistaTemporal({ titulo, descripcion }) {
-  return (
-    <motion.div
-      key={titulo}
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="max-w-4xl mx-auto mt-12 p-8 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl"
-    >
-      <h1 className="text-3xl font-bold text-indigo-400 mb-2">{titulo}</h1>
-      <p className="text-slate-300">{descripcion}</p>
-    </motion.div>
-  )
-}
+import Dashboard from './pages/Dashboard'
+import Salas from './pages/Salas'
+import Reservas from './pages/Reservas'
+import Login from './pages/Login'
+import { obtenerUsuarioActual } from './services/api'
 
 function App() {
+  // guarda el usuario conectado y su rol (USUARIO o ADMIN) para todas las vistas
+  const [usuario, setUsuario] = useState(() => obtenerUsuarioActual())
+
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-950 text-white">
-        {/* Pongo mi Navbar afuera de Routes para acordarme que así queda fijo en todas las pantallas */}
-        <Navbar />
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+        <Navbar usuario={usuario} />
 
-        {/* Aquí adentro va la parte dinámica que cambia según la ruta a la que entre */}
-        <main className="px-4 sm:px-6 pb-16">
+        <main className="flex-1 px-4 sm:px-6 pb-16">
           <Routes>
-            <Route
-              path="/"
-              element={
-                <VistaTemporal
-                  titulo="1. Dashboard CoworkSpace"
-                  descripcion="Aquí veremos el resumen en vivo de salas activas y reservas del día."
-                />
-              }
-            />
-            <Route
-              path="/salas"
-              element={
-                <VistaTemporal
-                  titulo="2. Catálogo de Salas"
-                  descripcion="Aquí listaremos las salas desde la API con buscador y botón para ver detalle o crear sala."
-                />
-              }
-            />
-            <Route
-              path="/reservas"
-              element={
-                <VistaTemporal
-                  titulo="3. Gestión de Reservas"
-                  descripcion="Aquí estará el formulario validado (hora_fin > hora_inicio) y tus reservas activas."
-                />
-              }
-            />
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/salas" element={<Salas usuario={usuario} />} />
+            <Route path="/reservas" element={<Reservas usuario={usuario} />} />
             <Route
               path="/login"
-              element={
-                <VistaTemporal
-                  titulo="4. Acceso de Usuarios"
-                  descripcion="Aquí validaremos correo y contraseña para roles USUARIO y ADMIN."
-                />
-              }
+              element={<Login usuario={usuario} alCambiarUsuario={setUsuario} />}
             />
           </Routes>
         </main>
+
+        <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+          CoworkSpace · Plataforma de Reservas · Ingeniería Web CUN
+        </footer>
       </div>
     </BrowserRouter>
   )
