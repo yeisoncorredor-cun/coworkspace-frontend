@@ -116,6 +116,10 @@ function Login({ usuario, alCambiarUsuario }) {
       setError('Ingresa un correo electrónico con formato válido.')
       return
     }
+    if (modo === 'registro' && !/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(claveLimpia)) {
+      setError('La contraseña debe tener mínimo 8 caracteres, con letras y números.')
+      return
+    }
     if (claveLimpia.length < 6) {
       setError('La contraseña debe tener mínimo 6 caracteres.')
       return
@@ -595,7 +599,7 @@ function Login({ usuario, alCambiarUsuario }) {
                       onChange={(e) =>
                         setFormulario({ ...formulario, contrasena: e.target.value })
                       }
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder={modo === 'registro' ? 'Mínimo 8, con letras y números' : 'Tu contraseña'}
                       className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 transition-all"
                     />
                     <button
